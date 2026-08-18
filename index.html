@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Dashboard de início de dia — saiba por onde começar assim que chegar no trabalho." />
+  <title>Por onde começo hoje?</title>
+
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Ambient background blobs -->
+  <div class="blob blob--1" aria-hidden="true"></div>
+  <div class="blob blob--2" aria-hidden="true"></div>
+  <div class="blob blob--3" aria-hidden="true"></div>
+
+  <!-- ── LOGIN SCREEN ──────────────────────────────────────── -->
+  <div id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <span class="login-card__logo" aria-hidden="true">☀️</span>
+      <h1 class="login-card__title" id="login-title">Por onde começo hoje?</h1>
+      <p class="login-card__subtitle">
+        Faça login com o Google para ver seu resumo real de e-mails e reuniões de hoje.
+      </p>
+      <div class="login-card__scopes" aria-label="Permissões solicitadas">
+        <div class="scope-item">
+          <span aria-hidden="true">✉️</span>
+          <span>Gmail — contagem de e-mails não lidos</span>
+        </div>
+        <div class="scope-item">
+          <span aria-hidden="true">📅</span>
+          <span>Google Calendar — eventos de hoje</span>
+        </div>
+      </div>
+      <button id="btn-google-signin" aria-label="Entrar com Google">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" aria-hidden="true" />
+        Entrar com Google
+      </button>
+      <p class="login-card__privacy">
+        🔒 Seus dados não são armazenados. A leitura é feita localmente no navegador.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── LOADING OVERLAY ───────────────────────────────────── -->
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="loading-text" id="loading-text">Carregando seus dados…</p>
+  </div>
+
+  <!-- ── CONTEÚDO PRINCIPAL ────────────────────────────────── -->
+  <main class="page">
+
+    <!-- Topbar -->
+    <header class="topbar" role="banner">
+      <div class="topbar__brand">
+        <div class="topbar__dot" title="Online"></div>
+        <span class="topbar__label">Seu painel de hoje</span>
+      </div>
+      <div class="topbar__right">
+        <div class="topbar__date-pill">
+          <span aria-hidden="true">📅</span>
+          <time id="topbar-date" datetime=""></time>
+        </div>
+        <button class="user-chip" id="user-chip" title="Clique para sair" aria-label="Sair da conta">
+          <span class="chip-initial" id="chip-initial" aria-hidden="true">J</span>
+          <img class="chip-avatar" id="chip-avatar" src="" alt="Foto de perfil" />
+          <span id="chip-name">Joyce</span>
+          <span class="chip-signout" aria-hidden="true">· Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <span class="hero__eyebrow" id="hero-eyebrow">☀️ &nbsp;Bom dia, Joyce</span>
+      <h1 class="hero__title" id="hero-title">Por onde começo<br>hoje?</h1>
+      <p class="hero__subtitle">
+        Aqui está um resumo do que te espera. Fique por dentro antes mesmo de abrir o e-mail.
+      </p>
+    </section>
+
+    <!-- Banner de erro de API -->
+    <div class="api-error" id="api-error" role="alert">
+      <span aria-hidden="true">⚠️</span>
+      <span id="api-error-msg"></span>
+    </div>
+
+    <!-- Cards de Resumo -->
+    <p class="section-label">Resumo do dia</p>
+    <div class="cards-grid" role="list">
+
+      <!-- Card: Emails -->
+      <article class="card card--email" role="listitem" aria-label="Emails não lidos">
+        <div class="card__header">
+          <div class="card__icon-wrap" aria-hidden="true">✉️</div>
+          <span class="card__badge badge--alert"><span aria-hidden="true">🔴</span> Atenção</span>
+        </div>
+        <div class="card__number"><span id="email-count">—</span></div>
+        <p class="card__label">Emails não lidos</p>
+        <div class="card__divider"></div>
+        <p class="card__meta">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="email-meta">Faça login para ver seus dados</span>
+        </p>
+        <div class="card__estimate">
+          <span aria-hidden="true">⏱</span>
+          <span>Estimativa: <strong id="email-est">—</strong></span>
+        </div>
+      </article>
+
+      <!-- Card: Reuniões -->
+      <article class="card card--meet" role="listitem" aria-label="Reuniões hoje">
+        <div class="card__header">
+          <div class="card__icon-wrap" aria-hidden="true">🗓️</div>
+          <span class="card__badge badge--info"><span aria-hidden="true">🔵</span> Agendado</span>
+        </div>
+        <div class="card__number"><span id="meet-count">—</span></div>
+        <p class="card__label">Reuniões hoje</p>
+        <div class="card__divider"></div>
+        <p class="card__meta">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="meet-meta">Faça login para ver sua agenda</span>
+        </p>
+        <div class="card__estimate">
+          <span aria-hidden="true">📊</span>
+          <span>Total em reuniões: <strong class="meet-total" id="meet-total">—</strong></span>
+        </div>
+      </article>
+
+      <!-- Card: Tarefas -->
+      <article class="card card--tasks" role="listitem" aria-label="Tarefas pendentes">
+        <div class="card__header">
+          <div class="card__icon-wrap" aria-hidden="true">✅</div>
+          <span class="card__badge badge--warn"><span aria-hidden="true">🟡</span> Pendente</span>
+        </div>
+        <div class="card__number"><span>—</span></div>
+        <p class="card__label">Tarefas pendentes</p>
+        <div class="card__divider"></div>
+        <p class="card__meta">
+          <span class="dot" aria-hidden="true"></span>
+          Integração futura com Google Tasks
+        </p>
+      </article>
+
+    </div>
+
+    <!-- Agenda de Hoje -->
+    <section class="agenda-section" aria-labelledby="agenda-heading">
+      <p class="section-label" id="agenda-heading">Agenda de hoje</p>
+      <div class="agenda-list" id="agenda-list" role="list">
+        <div class="agenda-empty">📅 Faça login para ver sua agenda real.</div>
+      </div>
+    </section>
+
+    <!-- Ações Rápidas -->
+    <section class="actions" aria-label="Ações rápidas">
+      <p class="section-label">Ações rápidas</p>
+      <div class="actions__grid">
+        <a class="action-btn" href="https://mail.google.com" target="_blank" rel="noopener">
+          <span>📥</span> Abrir Gmail
+        </a>
+        <a class="action-btn" href="https://calendar.google.com" target="_blank" rel="noopener">
+          <span>📋</span> Ver Agenda
+        </a>
+        <span class="action-btn" id="btn-next-meet"><span>📞</span> Próxima reunião</span>
+        <span class="action-btn"><span>📝</span> Notas rápidas</span>
+      </div>
+    </section>
+
+    <!-- Gráfico: Volume de emails na semana -->
+    <section class="chart-section" aria-labelledby="chart-title">
+      <p class="section-label">Contexto da semana</p>
+      <div class="chart-card">
+        <div class="chart-card__header">
+          <h2 class="chart-card__title" id="chart-title">📧 Volume de emails na semana</h2>
+          <span class="chart-legend">
+            <span class="chart-legend-dot" aria-hidden="true"></span>
+            Emails recebidos por dia
+          </span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="emailChart" role="img" aria-label="Gráfico de barras: volume de emails nos últimos 7 dias"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="footer">
+      <p id="footer-text">Dashboard v0.2 &nbsp;·&nbsp; Dados em tempo real via Google APIs 🚀</p>
+      <p style="margin-top: 6px; opacity: .75;">Criado por Joyce S. Lima</p>
+    </footer>
+
+  </main>
+
+  <!-- ── SCRIPTS ────────────────────────────────────────────── -->
+
+  <!--
+    script.js carregado ANTES das libs do Google para que
+    gapiLoaded() e gisLoaded() já existam quando os callbacks forem invocados.
+  -->
+  <script src="script.js"></script>
+
+  <!-- Google GAPI — chama gapiLoaded() ao terminar de carregar -->
+  <script src="https://apis.google.com/js/api.js?onload=gapiLoaded" async defer></script>
+
+  <!-- Google Identity Services — chama gisLoaded() ao terminar de carregar -->
+  <script src="https://accounts.google.com/gsi/client" onload="gisLoaded()" async defer></script>
+
+</body>
+</html>
